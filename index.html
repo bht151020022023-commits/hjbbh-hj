@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhật ký chạy bộ</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDKTyPizkUeqmBWB16iFA-EnheaBSNEa4",
+  authDomain: "runnnn-41d0e.firebaseapp.com",
+  projectId: "runnnn-41d0e",
+  storageBucket: "runnnn-41d0e.firebasestorage.app",
+  messagingSenderId: "891875134784",
+  appId: "1:891875134784:web:e823a1141b8fbd5198fea5"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window.db = db;
+window.auth = auth;
+window.signInWithGoogle = async () => {
+  const provider = new GoogleAuthProvider();
+  await signInWithPopup(auth, provider);
+};
+
+onAuthStateChanged(auth, user => {
+  if (!user) {
+    document.body.innerHTML = `<div style="text-align:center;margin-top:100px">
+    <h2>🔒 Đăng nhập để sử dụng</h2>
+    <button onclick="signInWithGoogle()" style="padding:12px 20px;font-size:16px">Đăng nhập Google</button>
+    </div>`;
+  }
+});
+</script>
+
+<style>
+body{font-family:Arial;background:linear-gradient(135deg,#4facfe,#00f2fe);margin:0;padding:15px}
+.box{background:white;border-radius:16px;padding:18px;box-shadow:0 8px 20px rgba(0,0,0,0.15);max-width:420px;margin:auto}
+input,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ddd;font-size:16px;box-sizing:border-box}
+button{background:#4facfe;color:white;font-weight:bold}
+</style>
+</head>
+
+<body>
+<div class="box">
+<h2>🏃 Nhật ký chạy bộ</h2>
+
+<input type="date" id="runDate">
+<input type="number" id="km" placeholder="Số km">
+<input type="number" id="minutes" placeholder="Số phút chạy">
+<button onclick="saveRun()">Lưu</button>
+
+<h3>Lịch sử</h3>
+<div id="history"></div>
+</div>
+
+<script type="module">
+import { collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+window.saveRun = async () => {
+  const date = runDate.value;
+  const kmVal = parseFloat(km.value);
+  const minVal = parseInt(minutes.value);
+
+  if (!date || !kmVal || !minVal) return alert("Nhập đủ!");
+
+  await addDoc(collection(db, "Runs"), {
+    date,
+    km: kmVal,
+    minutes: minVal
+  });
+
+  loadHistory();
+};
+
+async function loadHistory() {
+  const snap = await getDocs(collection(db, "Runs"));
+  history.innerHTML = "";
+  snap.forEach(doc => {
+    const d = doc.data();
+    history.innerHTML += `<div style="background:#e6f7ff;padding:8px;border-radius:8px;margin:6px 0">
+    📅 ${d.date} — 🏃 ${d.km} km — ⏱ ${d.minutes} phút
+    </div>`;
+  });
+}
+
+loadHistory();
+</script>
+</body>
+</html>
